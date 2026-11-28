@@ -678,9 +678,39 @@ a { color: var(--accent); }
 .detail-back-btn svg { width: 22px; height: 22px; }
 .detail-topbar-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
+/* Edit/live mode toggle — a labeled pill so the current mode is obvious. */
+.mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mode-toggle-btn:active { background: var(--line); }
+.mode-toggle-btn.is-live {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent-press);
+}
+.mode-toggle-icon { display: inline-flex; }
+.mode-toggle-icon svg { width: 15px; height: 15px; display: block; }
+
+/* Live mode: just the items — no title/subtitle or add bar (drag handles
+   and swipe actions are left out of the rows themselves in JS). */
+.page-view.is-live .detail-header,
+.page-view.is-live .detail-add-bar { display: none; }
+.page-view.is-live .detail-items { padding-bottom: calc(84px + var(--safe-bottom)); }
 
 /* ============ Detail header (title + weekday/band) ============ */
 .detail-header {

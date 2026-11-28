@@ -29,6 +29,8 @@ const PLUS_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4h2
 // Marks a text entry (announcements, readings, …) on the detail page, in
 // place of the "-- " prefix that plain-text shares still use.
 const TEXT_ENTRY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+// Live-mode toggle: a play mark to enter live mode, a pencil to go back to editing.
+const LIVE_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"/></svg>`;
 const BACK_ICON =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>`;
 
 function createSetlistsTab(container, ctx) {
@@ -46,6 +48,11 @@ function createSetlistsTab(container, ctx) {
   // just renderList()) to pick up a change made while you were away, e.g.
   // adding a song to it from the Songs tab's swipe-to-add sheet.
   let openDetailId = null;
+  // Live mode strips the detail page down to just the items (no title/
+  // subtitle, drag handles, swipe actions or add bar) for use on stage.
+  // Kept at tab level so it survives re-renders of the open setlist (e.g. a
+  // background refresh), and reset whenever a setlist is opened.
+  let liveMode = false;
 
   // Two child views inside container: list and detail
   const listView  = el('div', { class: 'page-view' });
@@ -116,6 +123,7 @@ function createSetlistsTab(container, ctx) {
   // ── Page transitions ───────────────────────────────────────────────────
   function showDetail(setlist, opts) {
     openDetailId = setlist.id;
+    liveMode = false;
     renderDetail(setlist);
     listView.classList.add('page-view--hidden');
     detailView.classList.remove('page-view--hidden');
@@ -486,6 +494,8 @@ function createSetlistsTab(container, ctx) {
     // Working copy
     const draft = { ...setlist, items: (setlist.items || []).map(i => ({ ...i })) };
     const editable = canManage(draft);
+    // Whether rows get drag handles, swipe actions and drag-sort right now.
+    const canEditItems = () => editable && !liveMode;
 
     // ---- Header (title + weekday/band subtitle) ----
     const titleEl = el('h2', { class: 'detail-header-title' }, draft.name || 'Untitled setlist');
@@ -537,6 +547,23 @@ function createSetlistsTab(container, ctx) {
     }
     registerBackHandler();
 
+    const modeBtn = el('button', { class: 'mode-toggle-btn', onclick: toggleLiveMode });
+    function updateModeUI() {
+      detailView.classList.toggle('is-live', liveMode);
+      clear(modeBtn);
+      modeBtn.appendChild(el('span', { class: 'mode-toggle-icon', html: liveMode ? EDIT_ICON : LIVE_ICON }));
+      modeBtn.appendChild(el('span', null, liveMode ? 'Edit' : 'Live'));
+      modeBtn.classList.toggle('is-live', liveMode);
+      modeBtn.title = liveMode ? 'Switch to edit mode' : 'Switch to live mode';
+      modeBtn.setAttribute('aria-pressed', String(liveMode));
+    }
+    function toggleLiveMode() {
+      liveMode = !liveMode;
+      updateModeUI();
+      renderItems();
+    }
+    updateModeUI();
+
     const topBar = el('div', { class: 'detail-topbar' },
       el('button', { class: 'detail-back-btn', onclick: () => history.back(), title: 'Back' },
         el('span', { html: BACK_ICON })
@@ -552,7 +579,8 @@ function createSetlistsTab(container, ctx) {
           class: 'kebab-btn',
           title: 'More options',
           onclick: () => openDetailMenu(draft, openEditSetlistSheet)
-        }, '⋮') : null
+        }, '⋮') : null,
+        modeBtn
       )
     );
     detailView.appendChild(topBar);
@@ -580,14 +608,15 @@ function createSetlistsTab(container, ctx) {
       clear(itemsWrap);
       if (!draft.items.length) {
         itemsWrap.appendChild(el('p', { class: 'detail-empty', style: 'padding:24px 20px; color:var(--ink-faint); font-size:14px;' },
-          editable ? 'No items yet. Add a song or a text entry below.' : 'No items yet.'));
+          canEditItems() ? 'No items yet. Add a song or a text entry below.' : 'No items yet.'));
         return;
       }
       draft.items.forEach((item, idx) => itemsWrap.appendChild(buildItemRow(item, idx)));
-      if (editable) initDragSort(itemsWrap, draft, async () => { await autoSave(draft); renderItems(); });
+      if (canEditItems()) initDragSort(itemsWrap, draft, async () => { await autoSave(draft); renderItems(); });
     }
 
     function buildItemRow(item, idx) {
+      const rowEditable = canEditItems();
       let titleLine, subLine = null;
 
       if (item.type === 'song') {
@@ -635,9 +664,9 @@ function createSetlistsTab(container, ctx) {
       const swipeAction = el('div', { class: 'setlist-item-swipe-action' });
       // Without the drag handle, the row loses its usual right-side spacing —
       // add it back so read-only rows don't sit flush against the edge.
-      const rowContent = el('div', { class: 'setlist-item-row-content' + (item.type === 'text' ? ' is-text' : '') + (editable ? '' : ' is-readonly') },
+      const rowContent = el('div', { class: 'setlist-item-row-content' + (item.type === 'text' ? ' is-text' : '') + (rowEditable ? '' : ' is-readonly') },
         body,
-        editable ? el('div', { class: 'drag-handle', title: 'Drag to reorder' },
+        rowEditable ? el('div', { class: 'drag-handle', title: 'Drag to reorder' },
           el('span', { html: LIST_ICON })
         ) : null
       );
@@ -647,7 +676,7 @@ function createSetlistsTab(container, ctx) {
       // Swipe is detected from touches on the body (not the drag handle, which
       // has its own vertical reorder gesture), but the whole row — handle
       // included — slides together. Not available on a setlist you can only view.
-      if (editable) attachItemSwipeGestures(body, rowContent, swipeAction, idx);
+      if (rowEditable) attachItemSwipeGestures(body, rowContent, swipeAction, idx);
       return row;
     }
 
