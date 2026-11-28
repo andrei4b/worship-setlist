@@ -9,7 +9,8 @@ const DAY_PICKER_ORDER = [1, 2, 3, 4, 5, 6, 0];
 // from null (no filter — show everything).
 const NO_BAND = '__no_band__';
 
-const SHARE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>`;
+// The "share" mark: three nodes joined by two lines.
+const SHARE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg>`;
 // All the menu icons use inline SVG, not text/emoji glyphs — plain Unicode
 // symbol characters render with inconsistent weight/style across platform
 // fonts (and true emoji like 🗑 ignore `color` entirely, rendering full-color
@@ -569,6 +570,7 @@ function createSetlistsTab(container, ctx) {
         el('span', { html: BACK_ICON })
       ),
       el('div', { class: 'detail-topbar-actions' },
+        modeBtn,
         el('button', {
           class: 'kebab-btn',
           title: 'Share setlist',
@@ -579,8 +581,7 @@ function createSetlistsTab(container, ctx) {
           class: 'kebab-btn',
           title: 'More options',
           onclick: () => openDetailMenu(draft, openEditSetlistSheet)
-        }, '⋮') : null,
-        modeBtn
+        }, '⋮') : null
       )
     );
     detailView.appendChild(topBar);
